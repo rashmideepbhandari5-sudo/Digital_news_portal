@@ -9,6 +9,16 @@ import {
 } from "../utils/token.js";
 import { createUser, findByEmail, findById } from "../models/userModel.js";
 
+
+function toPublicUser(user) {
+  return {
+    id: user.user_id,
+    name: user.user_name,
+    email: user.user_email,
+    role: user.user_role,
+  };
+}
+
 export async function register(req, res) {
   const error = validateRegister(req.body);
   if (error) {
@@ -22,7 +32,9 @@ export async function register(req, res) {
   }
   const passwordHash = await bcrypt.hash(req.body.password, 10);
   const user = await createUser(name, email, passwordHash);
-  res.status(201).json({ message: "Registered successfully", user });
+  res
+    .status(201)
+    .json({ message: "Registered successfully", user: toPublicUser(user) });
 }
 
 export async function login(req, res) {
@@ -33,20 +45,27 @@ export async function login(req, res) {
   const email = req.body.email.trim().toLowerCase();
   const user = await findByEmail(email);
   const passwordMatches = user
-    ? await bcrypt.compare(req.body.password, user.password_hash)
+    ? await bcrypt.compare(req.body.password, user.user_password)
     : false;
   if (!user || !passwordMatches) {
     throw new AppError("Invalid email or password", 401);
   }
-  const token = signToken(user.id);
+  const token = signToken(user.user_id);
   res.cookie(COOKIE_NAME, token, cookieOptions);
   res.json({
     message: "Logged in successfully",
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    },
+    user: toPublicUser(user),
   });
+}
+export async function logout(req, res) {
+  res.clearCookie(COOKIE_NAME, clearCookieOptions);
+  res.json({ message: "Logged out successfully" });
+}
+
+export async function me(req, res) {
+  const user = await findById(req.userId);
+  if (!user) {
+    throw new AppError("User not found", 404);
+  }
+  res.json({ user: toPublicUser(user) });
 }
