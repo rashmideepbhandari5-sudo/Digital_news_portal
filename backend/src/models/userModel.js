@@ -8,7 +8,7 @@ email VARCHAR(255) UNIQUE NOT NULL,
 password_hash TEXT NOT NULL,
 role VARCHAR(20) NOT NULL DEFAULT 'student'
 CHECK (role IN ('admin', 'teacher', 'student')),
-created_at TIMESTAMP NOT NULL DEFAULT NOW()
+created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 )
 `);
 }
